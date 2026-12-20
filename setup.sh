@@ -66,6 +66,11 @@ echo "Env interpreter: $ENV_PYTHON ($("$ENV_PYTHON" --version 2>&1))"
 echo "Installing requirements.txt into '$ENV_NAME' ..."
 "$ENV_PIP" install -r requirements.txt
 
+# --- pre-download the Kokoro weights so the app makes no runtime fetch --------
+echo "Pre-downloading Kokoro TTS weights (hexgrad/Kokoro-82M) ..."
+"$ENV_PYTHON" -c "from huggingface_hub import snapshot_download; snapshot_download('hexgrad/Kokoro-82M')" \
+  || echo "WARNING: weight pre-download failed; Kokoro will fetch them on first use." >&2
+
 # --- optional macOS tooling warning (non-fatal) ------------------------------
 if [ "$(uname -s)" = "Darwin" ]; then
     for tool in espeak-ng ffmpeg; do

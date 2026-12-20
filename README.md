@@ -45,6 +45,10 @@ If your default `python3` is already Python 3.9 to 3.12 (for example `/usr/bin/p
 
 Machine-readable status is available at `GET /jobs/<id>/status.json` (id, filename, status, chapters_total, chunks_done, chunks_total, error, has_output).
 
+## Security notes
+
+The app binds to `127.0.0.1:8765` and answers only to its own host names, so DNS rebinding gets a 403. State-changing routes reject cross-site requests via `Sec-Fetch-Site` and `Origin` checks. Uploads are capped at 50 MB and must start with the `%PDF-` magic. Responses carry `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive CSP. Runtime data under `data/` is created with owner-only permissions (0700/0600). Set the `FOLIO_TOKEN` environment variable to require a shared secret on every request; the pages then send it automatically, and other callers must pass it as an `X-Folio-Token` header or a `token` form field. All dependencies in `requirements.txt` are pinned.
+
 ## Where data lives
 
 All runtime data is under `data/` (gitignored):

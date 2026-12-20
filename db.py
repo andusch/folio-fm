@@ -13,8 +13,10 @@ def _now():
 
 
 def connect():
+    # Runtime data holds the user's documents, so keep it owner-only.
+    os.makedirs(DATA_DIR, mode=0o700, exist_ok=True)
     for d in ("uploads", "jobs", "tts_cache"):
-        os.makedirs(os.path.join(DATA_DIR, d), exist_ok=True)
+        os.makedirs(os.path.join(DATA_DIR, d), mode=0o700, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -57,6 +59,10 @@ def init_db():
                 "ALTER TABLE jobs ADD COLUMN chapters_total INTEGER NOT NULL DEFAULT 0"
             )
     conn.close()
+    try:
+        os.chmod(DB_PATH, 0o600)
+    except OSError:
+        pass
 
 
 def create_job(filename):
