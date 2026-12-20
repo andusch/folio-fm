@@ -116,6 +116,17 @@ def set_chapters(job_id, n):
     conn.close()
 
 
+def add_chunk(job_id, idx, text_hash, audio_path):
+    conn = connect()
+    with conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO chunks (job_id, idx, text_hash, status, audio_path) "
+            "VALUES (?, ?, ?, 'done', ?)",
+            (job_id, idx, text_hash, audio_path),
+        )
+    conn.close()
+
+
 def claim_next_queued():
     conn = connect()
     try:
