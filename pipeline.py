@@ -1,8 +1,7 @@
-import time
-
 import clean
 import db
 import extract
+import tts
 
 
 def run_job(job_id):
@@ -10,8 +9,7 @@ def run_job(job_id):
     extract.run(job_id)
     db.set_status(job_id, "cleaning")
     clean.run(job_id)
-    # T04-T05 replace these stub stages with real TTS and stitching.
-    for status in ("speaking", "stitching"):
-        db.set_status(job_id, status)
-        time.sleep(0.2)
+    db.set_status(job_id, "speaking")
+    tts.run(job_id)
+    db.set_status(job_id, "stitching")
     db.set_status(job_id, "done")
