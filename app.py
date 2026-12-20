@@ -1,7 +1,7 @@
 import html
 import os
 
-from flask import Flask, redirect, request
+from flask import Flask, redirect, request, send_file
 
 import db
 import worker
@@ -57,6 +57,24 @@ def job_detail(job_id):
         + "<p>Error: " + html.escape(job["error"] or "") + "</p>"
         + '<p><a href="/">&larr; back</a></p>'
     )
+
+
+@app.route("/jobs/<job_id>/download")
+def download(job_id):
+    job = db.get_job(job_id)
+    if (
+        job is None
+        or job["status"] != "done"
+        or not job["output_path"]
+        or not os.path.exists(job["output_path"])
+    ):
+        return "not found", 404
+    name = job["filename"]
+    if name.lower().endswith(".pdf"):
+        name = name[:-4] + ".m4b"
+    else:
+        name = name + ".m4b"
+    return send_file(job["output_path"], as_attachment=True, download_name=name)
 
 
 if __name__ == "__main__":

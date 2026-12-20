@@ -116,6 +116,16 @@ def set_chapters(job_id, n):
     conn.close()
 
 
+def set_output(job_id, path):
+    conn = connect()
+    with conn:
+        conn.execute(
+            "UPDATE jobs SET output_path = ?, updated_at = ? WHERE id = ?",
+            (path, _now(), job_id),
+        )
+    conn.close()
+
+
 def add_chunk(job_id, idx, text_hash, audio_path):
     conn = connect()
     with conn:
