@@ -1,4 +1,9 @@
+# Installable on Python 3.9-3.12 only: kokoro==0.7.8 -> misaki>=0.7.8, and
+# every misaki>=0.7.5 requires Python <3.13 (numpy==1.26.4 also has no 3.13+
+# wheels). On Python 3.13+ (e.g. conda base 3.14) use ./setup.sh instead.
 flask
 pypdf
 kokoro==0.7.8
+# kokoro 0.7.8 loads its model with torch.jit.script, removed in newer torch.
+torch==2.8.0
 soundfile

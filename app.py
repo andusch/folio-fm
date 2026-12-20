@@ -1,11 +1,39 @@
 import html
 import json
 import os
+import sys
 
-from flask import Flask, redirect, request, send_file
+# Local modules of this app; if one of these is missing it is a real bug,
+# not a "wrong python" situation, so let it raise.
+_LOCAL_MODULES = {"db", "worker", "pipeline", "extract", "clean", "stitch", "tts"}
 
-import db
-import worker
+try:
+    from flask import Flask, redirect, request, send_file
+
+    import db
+    import worker
+except ModuleNotFoundError as exc:
+    if exc.name in _LOCAL_MODULES:
+        raise
+    sys.stderr.write(
+        "\nFolio FM failed to start: Python module '%s' is not installed for\n"
+        "the interpreter you ran (%s).\n"
+        "\n"
+        "Folio FM needs Python 3.9-3.12 with requirements.txt installed.\n"
+        "Python 3.13+ cannot install them: kokoro==0.7.8 requires misaki>=0.7.8,\n"
+        "and every misaki>=0.7.5 declares Requires-Python <3.13. If your default\n"
+        "python3 is conda base (e.g. 3.14), run ./setup.sh once, then:\n"
+        "\n"
+        "    conda activate folio-fm\n"
+        "    python3 app.py\n"
+        "\n"
+        "Or, if your default python3 is already 3.9-3.12:\n"
+        "\n"
+        "    pip3 install -r requirements.txt\n"
+        "    python3 app.py\n"
+        % (exc.name or "unknown", sys.executable)
+    )
+    sys.exit(1)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = os.path.join(BASE_DIR, "data", "uploads")
