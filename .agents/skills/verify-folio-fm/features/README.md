@@ -35,5 +35,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Upload a PDF](./upload-pdf.md) covers successful upload, rejection of a missing file, and the on-disk and database side effects.
 - [Job list](./job-list.md) covers the list of jobs on the home page with status and progress.
 - [Job detail](./job-detail.md) covers the per-job page, polling to done or error, and the error text.
-- [Audiobook pipeline](./audiobook-pipeline.md) covers the end-to-end journey from upload through extraction, cleaning, and TTS.
+- [Audiobook pipeline](./audiobook-pipeline.md) covers the end-to-end journey from upload through extraction, cleaning, TTS, and stitching.
 - [TTS cache](./tts-cache.md) covers hash-keyed audio caching, cross-job reuse, and resume after a crash mid TTS.
+- [Download the audiobook](./download-audiobook.md) covers the m4b download route for finished jobs.
