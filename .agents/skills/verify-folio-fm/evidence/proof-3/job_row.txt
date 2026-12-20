@@ -1,0 +1,1 @@
+{'id': '5710ebf9075f', 'filename': 'verify-sample-proof-3.pdf', 'status': 'done', 'chunks_done': 0, 'chunks_total': 0, 'output_path': None, 'error': None, 'created_at': '2026-12-20T11:45:45.401764+00:00', 'updated_at': '2026-12-20T11:45:52.836327+00:00', 'chapters_total': 2}

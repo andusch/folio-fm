@@ -1,0 +1,14 @@
+total 88
+drwxr-xr-x@ 13 andu  staff   416 Dec 20 13:45 .
+drwxr-xr-x@  6 andu  staff   192 Dec 20 13:45 ..
+-rw-r--r--@  1 andu  staff  3625 Dec 20 13:33 3f5799306529.pdf
+-rw-r--r--@  1 andu  staff  1415 Dec 20 13:45 5710ebf9075f.pdf
+-rw-r--r--@  1 andu  staff   431 Dec 20 13:33 5af0ab14967e.pdf
+-rw-r--r--@  1 andu  staff  3625 Dec 20 13:42 5b423df222c9.pdf
+-rw-r--r--@  1 andu  staff  3625 Dec 20 13:33 8004a82ea3d6.pdf
+-rw-r--r--@  1 andu  staff   431 Dec 20 13:33 b15e00ecf46c.pdf
+-rw-r--r--@  1 andu  staff  1415 Dec 20 13:45 b603091785af.pdf
+-rw-r--r--@  1 andu  staff   439 Dec 20 13:03 baece965ca6d.pdf
+-rw-r--r--@  1 andu  staff  2372 Dec 20 13:33 cdfca56700ff.pdf
+-rw-r--r--@  1 andu  staff  1415 Dec 20 13:45 cf4c84cee45c.pdf
+-rw-r--r--@  1 andu  staff  3625 Dec 20 13:41 f3f215242f51.pdf
