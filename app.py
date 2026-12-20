@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import sys
+from urllib.parse import urlparse
 
 # Local modules of this app; if one of these is missing it is a real bug,
 # not a "wrong python" situation, so let it raise.
@@ -40,6 +41,45 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = os.path.join(BASE_DIR, "data", "uploads")
 
 app = Flask(__name__)
+# Reject request bodies larger than 50 MB with 413 instead of streaming
+# them to disk.
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
+
+ALLOWED_HOST_NAMES = {"127.0.0.1", "localhost", "::1"}
+# Optional shared secret. When FOLIO_TOKEN is set, every request must carry
+# it as an X-Folio-Token header or a token form field.
+FOLIO_TOKEN = os.environ.get("FOLIO_TOKEN", "")
+
+
+@app.before_request
+def _guard():
+    # The app must only answer to its own loopback origin. A rebound DNS
+    # name or a foreign Host header gets 403 before any route runs.
+    host_name = (request.host or "").split(":")[0].strip("[]")
+    if host_name not in ALLOWED_HOST_NAMES:
+        return "bad host", 403
+    if FOLIO_TOKEN and request.headers.get("X-Folio-Token") != FOLIO_TOKEN \
+            and request.form.get("token") != FOLIO_TOKEN:
+        return "forbidden", 403
+    if request.method not in ("GET", "HEAD"):
+        # State-changing requests from another site are rejected. Browsers
+        # send Sec-Fetch-Site and Origin on cross-site POSTs.
+        sfs = request.headers.get("Sec-Fetch-Site")
+        if sfs and sfs not in ("same-origin", "same-site", "none"):
+            return "cross-site request rejected", 403
+        origin = request.headers.get("Origin")
+        if origin and (urlparse(origin).hostname or "") not in ALLOWED_HOST_NAMES:
+            return "cross-origin request rejected", 403
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault(
+        "Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'"
+    )
+    return resp
 
 
 @app.route("/")
@@ -54,10 +94,16 @@ def index():
         )
         for j in db.list_jobs()
     )
+    token_field = (
+        '<input type="hidden" name="token" value="%s">' % html.escape(FOLIO_TOKEN)
+        if FOLIO_TOKEN
+        else ""
+    )
     return (
         "<h1>Folio FM</h1>"
         '<form method="post" action="/upload" enctype="multipart/form-data">'
-        '<input type="file" name="pdf">'
+        + token_field
+        + '<input type="file" name="pdf">'
         '<button type="submit">Upload</button>'
         "</form>"
         "<h2>Jobs</h2>"
@@ -70,6 +116,9 @@ def upload():
     pdf = request.files.get("pdf")
     if pdf is None or not pdf.filename:
         return "missing or empty file field 'pdf'", 400
+    if pdf.stream.read(5) != b"%PDF-":
+        return "not a PDF file", 400
+    pdf.stream.seek(0)
     job_id = db.create_job(pdf.filename)
     pdf.save(os.path.join(UPLOAD_DIR, job_id + ".pdf"))
     return redirect("/jobs/" + job_id)
@@ -90,6 +139,11 @@ def job_detail(job_id):
         download_link = '<p><a href="/jobs/{id}/download">Download m4b</a></p>'.format(
             id=html.escape(job["id"])
         )
+    token_header = (
+        "headers:{'X-Folio-Token':" + json.dumps(FOLIO_TOKEN) + "},"
+        if FOLIO_TOKEN
+        else ""
+    )
     poll_script = (
         "<script>"
         "(function(){"
@@ -97,7 +151,7 @@ def job_detail(job_id):
         "var terminal=['done','error'];"
         "if(terminal.indexOf(" + json.dumps(job["status"]) + ")>=0){return;}"
         "function poll(){"
-        "fetch(url).then(function(r){return r.json();}).then(function(j){"
+        "fetch(url," + token_header + ").then(function(r){return r.json();}).then(function(j){"
         "document.getElementById('status-line').textContent='Status: '+j.status;"
         "document.getElementById('progress-line').textContent="
         "'Progress: '+j.chunks_done+'/'+j.chunks_total;"
