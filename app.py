@@ -1,4 +1,5 @@
 import html
+import json
 import os
 
 from flask import Flask, redirect, request, send_file
@@ -50,13 +51,70 @@ def job_detail(job_id):
     job = db.get_job(job_id)
     if job is None:
         return "not found", 404
+    has_output = bool(
+        job["status"] == "done"
+        and job["output_path"]
+        and os.path.exists(job["output_path"])
+    )
+    download_link = ""
+    if has_output:
+        download_link = '<p><a href="/jobs/{id}/download">Download m4b</a></p>'.format(
+            id=html.escape(job["id"])
+        )
+    poll_script = (
+        "<script>"
+        "(function(){"
+        "var url=" + json.dumps("/jobs/" + job["id"] + "/status.json") + ";"
+        "var terminal=['done','error'];"
+        "if(terminal.indexOf(" + json.dumps(job["status"]) + ")>=0){return;}"
+        "function poll(){"
+        "fetch(url).then(function(r){return r.json();}).then(function(j){"
+        "document.getElementById('status-line').textContent='Status: '+j.status;"
+        "document.getElementById('progress-line').textContent="
+        "'Progress: '+j.chunks_done+'/'+j.chunks_total;"
+        "document.getElementById('error-line').textContent='Error: '+(j.error||'');"
+        "if(terminal.indexOf(j.status)>=0){window.location.reload();return;}"
+        "setTimeout(poll,2000);"
+        "}).catch(function(){setTimeout(poll,2000);});"
+        "}"
+        "poll();"
+        "})();"
+        "</script>"
+    )
     return (
         "<h1>" + html.escape(job["filename"]) + "</h1>"
-        "<p>Status: " + html.escape(job["status"]) + "</p>"
-        "<p>Progress: {}/{}</p>".format(job["chunks_done"], job["chunks_total"])
-        + "<p>Error: " + html.escape(job["error"] or "") + "</p>"
+        '<p id="status-line">Status: ' + html.escape(job["status"]) + "</p>"
+        '<p id="progress-line">Progress: {}/{}</p>'.format(
+            job["chunks_done"], job["chunks_total"]
+        )
+        + '<p id="error-line">Error: ' + html.escape(job["error"] or "") + "</p>"
+        + download_link
         + '<p><a href="/">&larr; back</a></p>'
+        + poll_script
     )
+
+
+@app.route("/jobs/<job_id>/status.json")
+def job_status(job_id):
+    job = db.get_job(job_id)
+    if job is None:
+        return json.dumps({"error": "not found"}), 404, {"Content-Type": "application/json"}
+    has_output = bool(
+        job["status"] == "done"
+        and job["output_path"]
+        and os.path.exists(job["output_path"])
+    )
+    payload = {
+        "id": job["id"],
+        "filename": job["filename"],
+        "status": job["status"],
+        "chapters_total": job["chapters_total"],
+        "chunks_done": job["chunks_done"],
+        "chunks_total": job["chunks_total"],
+        "error": job["error"],
+        "has_output": has_output,
+    }
+    return json.dumps(payload), 200, {"Content-Type": "application/json"}
 
 
 @app.route("/jobs/<job_id>/download")
