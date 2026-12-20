@@ -1,0 +1,19 @@
+{
+    "chapters": [
+        {
+            "start_time": "0.000000",
+            "tags": {
+                "title": "First Chapter"
+            }
+        },
+        {
+            "start_time": "3.975000",
+            "tags": {
+                "title": "Second Chapter"
+            }
+        }
+    ],
+    "format": {
+        "duration": "8.100000"
+    }
+}

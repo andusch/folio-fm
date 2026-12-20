@@ -32,6 +32,7 @@ Harness: plain HTTP with curl. Routes and stable handles:
 - `POST /upload` with multipart field `pdf`. Returns 400 when the field is missing, 302 with a `Location: /jobs/<id>` header on success.
 - `GET /jobs/<id>` renders the job page. Stable strings in the body: `Status:`, `Progress:`, `Error:`. Returns 404 for an unknown id.
 - Poll `GET /jobs/<id>` until the status is `done` or `error`. During `speaking`, `Progress: n/n` climbs as chunks synthesize.
+- `GET /jobs/<id>/download` serves the finished m4b as an attachment named after the PDF, or 404. Compare the body with `cmp` against `data/jobs/<id>/book.m4b`.
 - Side-effect locations to observe: `data/uploads/<id>.pdf`, `data/jobs/<id>/chapters/`, `cleaned/`, `chunks.json`, and `data/tts_cache/<sha256>.wav`.
 
 Sample PDF for uploads: `python3 .agents/skills/verify-folio-fm/helpers/make_sample_pdf.py /tmp/verify-sample.pdf`.
