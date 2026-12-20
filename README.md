@@ -4,18 +4,30 @@ Folio FM is a minimal local web app that turns a PDF into an audiobook (m4b): yo
 
 ## Requirements
 
-- Python 3.9 or newer
-- `pip3 install -r requirements.txt`
+- conda (Miniconda or Anaconda) — on this machine it is `/opt/homebrew/bin/conda`
+- Python **3.9–3.12** with the packages from `requirements.txt`. Python 3.13+ cannot install them: `kokoro==0.7.8` requires `misaki>=0.7.8`, and every `misaki>=0.7.5` declares `Requires-Python <3.13` (kokoro also pins `numpy==1.26.4`, which has no 3.13+ wheels). So if your default `python3` is conda base 3.14, `pip3 install -r requirements.txt` fails with `No matching distribution found for misaki>=0.7.8` — use `./setup.sh` below, which creates a dedicated conda env on Python 3.12.
+- `torch==2.8.0` is pinned in `requirements.txt` because kokoro 0.7.8 loads its model with `torch.jit.script`, which newer torch releases removed
 - On macOS: `brew install espeak-ng ffmpeg` (Kokoro needs espeak-ng for phonemization, stitching needs ffmpeg)
 - Ollama running locally with the model pulled: `ollama pull qwen3:8b`
 
 ## Run
 
+One-time setup — creates the `folio-fm` conda env (Python 3.12) and installs `requirements.txt` into it with that env's pip. Safe to re-run:
+
 ```
+./setup.sh
+```
+
+Then start the app:
+
+```
+conda activate folio-fm
 python3 app.py
 ```
 
 Then open http://127.0.0.1:8765, upload a PDF, and watch the job page. The page polls `/jobs/<id>/status.json` every 2 seconds while the job runs and reloads itself when the job finishes, showing a Download m4b link.
+
+If your default `python3` is already a Python 3.9–3.12 (e.g. `/usr/bin/python3` 3.9 on macOS), you can skip conda and use the classic path instead: `pip3 install -r requirements.txt`, then `python3 app.py`.
 
 ## How the pipeline works
 
