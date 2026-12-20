@@ -55,6 +55,8 @@ def run(job_id):
     if os.path.exists(index_path):
         return
     reader = pypdf.PdfReader(os.path.join(db.DATA_DIR, "uploads", job_id + ".pdf"))
+    if len(reader.pages) > 1000:
+        raise ValueError("PDF has %d pages; the limit is 1000" % len(reader.pages))
     page_texts = [page.extract_text() or "" for page in reader.pages]
     if not "".join(page_texts).strip():
         raise ValueError(
