@@ -3,6 +3,11 @@
 # wheels). On Python 3.13+ (e.g. conda base 3.14) use ./setup.sh instead.
 flask
 pypdf
+# pypdf imports fontTools at runtime to decode the encoding of CFF embedded
+# fonts (pypdf/_cmap.py). Without it, PDFs that use CFF fonts extract as
+# garbled or empty text. pypdf ships fontTools as an optional extra, so it is
+# pinned here to make text extraction work on a fresh install.
+fonttools
 kokoro==0.7.8
 # kokoro 0.7.8 loads its model with torch.jit.script, removed in newer torch.
 torch==2.8.0

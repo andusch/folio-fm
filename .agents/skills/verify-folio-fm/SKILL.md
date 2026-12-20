@@ -7,7 +7,7 @@ description: Drive the Folio FM local web app (Flask on 127.0.0.1:8765) over pla
 
 Folio FM is a single-process local web app. The user surface is a browser page at `http://127.0.0.1:8765` with an upload form and job pages, backed by the same routes over plain HTTP. There is no auth. Verification drives the real HTTP routes with curl, never internal functions.
 
-Project root: `/Users/andu/Documents/Coding/Projects/folio-fm`. All paths below are relative to it.
+Project root: the repository root. All paths below are relative to it.
 
 ## Launch
 

@@ -1,2 +1,0 @@
-<li><a href="/jobs/97a76bc96eff">mv2-sample.pdf</a> &mdash; queued (0/0)</li>
-<li><a href="/jobs/fbedaa8100a5">outline.pdf</a> &mdash; done (4/4)</li>

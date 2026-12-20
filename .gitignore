@@ -1,3 +1,6 @@
 data/
 __pycache__/
 *.pyc
+# Verification evidence: local proof artifacts (logs, page dumps, m4b
+# downloads, directory listings). Never commit these to the public repo.
+.agents/skills/verify-folio-fm/evidence/

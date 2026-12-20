@@ -2,17 +2,22 @@
 
 Folio FM is a minimal local web app that turns a PDF into an audiobook (m4b): you upload a PDF, it splits the text into chapters, cleans the text for reading aloud with a local Ollama model, synthesizes speech with Kokoro TTS, and stitches the audio into a single m4b file with chapter markers that you download from the job page.
 
+## Legal
+
+Use Folio FM only with files you have the legal right to convert and listen to, for example books you own, public-domain works, or texts whose authors allow this use. You are responsible for every file you upload. The app runs locally on your machine; your files go to your local Ollama and Kokoro TTS processes and nowhere else.
+
 ## Requirements
 
-- conda (Miniconda or Anaconda) — on this machine it is `/opt/homebrew/bin/conda`
-- Python **3.9–3.12** with the packages from `requirements.txt`. Python 3.13+ cannot install them: `kokoro==0.7.8` requires `misaki>=0.7.8`, and every `misaki>=0.7.5` declares `Requires-Python <3.13` (kokoro also pins `numpy==1.26.4`, which has no 3.13+ wheels). So if your default `python3` is conda base 3.14, `pip3 install -r requirements.txt` fails with `No matching distribution found for misaki>=0.7.8` — use `./setup.sh` below, which creates a dedicated conda env on Python 3.12.
+- conda (Miniconda or Anaconda), on `PATH` or in a standard install location. `setup.sh` finds it in the usual places
+- Python **3.9 to 3.12** with the packages from `requirements.txt`. Python 3.13+ cannot install them: `kokoro==0.7.8` requires `misaki>=0.7.8`, and every `misaki>=0.7.5` declares `Requires-Python <3.13` (kokoro also pins `numpy==1.26.4`, which has no 3.13+ wheels). So if your default `python3` is conda base 3.14, `pip3 install -r requirements.txt` fails with `No matching distribution found for misaki>=0.7.8`. Use `./setup.sh` below, which creates a dedicated conda env on Python 3.12.
 - `torch==2.8.0` is pinned in `requirements.txt` because kokoro 0.7.8 loads its model with `torch.jit.script`, which newer torch releases removed
+- `fonttools` is in `requirements.txt` because pypdf imports it at runtime to decode CFF embedded font encodings. Without it, many real-world PDFs extract as garbled or empty text
 - On macOS: `brew install espeak-ng ffmpeg` (Kokoro needs espeak-ng for phonemization, stitching needs ffmpeg)
 - Ollama running locally with the model pulled: `ollama pull qwen3:8b`
 
 ## Run
 
-One-time setup — creates the `folio-fm` conda env (Python 3.12) and installs `requirements.txt` into it with that env's pip. Safe to re-run:
+One-time setup: it creates the `folio-fm` conda env (Python 3.12) and installs `requirements.txt` into it with that env's pip. Safe to re-run:
 
 ```
 ./setup.sh
@@ -27,7 +32,7 @@ python3 app.py
 
 Then open http://127.0.0.1:8765, upload a PDF, and watch the job page. The page polls `/jobs/<id>/status.json` every 2 seconds while the job runs and reloads itself when the job finishes, showing a Download m4b link.
 
-If your default `python3` is already a Python 3.9–3.12 (e.g. `/usr/bin/python3` 3.9 on macOS), you can skip conda and use the classic path instead: `pip3 install -r requirements.txt`, then `python3 app.py`.
+If your default `python3` is already Python 3.9 to 3.12 (for example `/usr/bin/python3` on macOS), skip conda and run `pip3 install -r requirements.txt`, then `python3 app.py`.
 
 ## How the pipeline works
 
@@ -44,10 +49,10 @@ Machine-readable status is available at `GET /jobs/<id>/status.json` (id, filena
 
 All runtime data is under `data/` (gitignored):
 
-- `data/uploads/` — uploaded PDFs
-- `data/jobs/<id>/` — per-job chapters, cleaned text, chunk manifest, `book.m4b`
-- `data/tts_cache/` — synthesized chunk audio, one wav per sha256
-- `data/jobs.db` — SQLite database with job and chunk rows
+- `data/uploads/` holds uploaded PDFs
+- `data/jobs/<id>/` holds per-job chapters, cleaned text, the chunk manifest, and `book.m4b`
+- `data/tts_cache/` holds synthesized chunk audio, one wav per sha256
+- `data/jobs.db` is the SQLite database with job and chunk rows
 
 ## Resume behavior
 
@@ -59,4 +64,12 @@ The build is tracked in hourly tickets under `tickets/` (see `tickets/README.md`
 
 ## Verification
 
-Scripted end-to-end verification lives in `.agents/skills/verify-folio-fm` — drive the real HTTP routes with curl to prove upload, job tracking, and pipeline behavior after changing the app.
+Scripted end-to-end verification lives in `.agents/skills/verify-folio-fm`. Drive the real HTTP routes with curl to prove upload, job tracking, and pipeline behavior after changing the app. Run `bash .agents/skills/verify-folio-fm/helpers/drive.sh <run-id>` from the repo root. Evidence lands in `.agents/skills/verify-folio-fm/evidence/<run-id>/`, which is gitignored: keep it local and never commit it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pinned stack (Python 3.9 to 3.12, `qwen3:8b` with `think: false`, fontTools, `torch==2.8.0`) and the verification steps every change needs. Pull requests and issues use the templates in `.github/`.

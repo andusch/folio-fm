@@ -1,8 +1,0 @@
-HTTP/1.1 302 FOUND
-Server: Werkzeug/3.1.9 Python/3.9.6
-Date: Sun, 20 Dec 2026 11:45:45 GMT
-Content-Type: text/html; charset=utf-8
-Content-Length: 223
-Location: /jobs/5710ebf9075f
-Connection: close
-

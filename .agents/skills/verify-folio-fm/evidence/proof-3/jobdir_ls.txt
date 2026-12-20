@@ -1,6 +1,0 @@
-total 8
-drwxr-xr-x@  5 andu  staff  160 Dec 20 13:45 .
-drwxr-xr-x@ 10 andu  staff  320 Dec 20 13:45 ..
-drwxr-xr-x@  4 andu  staff  128 Dec 20 13:45 chapters
--rw-r--r--@  1 andu  staff  183 Dec 20 13:45 chapters.json
-drwxr-xr-x@  4 andu  staff  128 Dec 20 13:45 cleaned

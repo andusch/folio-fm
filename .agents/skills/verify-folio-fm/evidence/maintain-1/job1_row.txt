@@ -1,1 +1,0 @@
-{'id': 'fccd20d286a2', 'filename': 'mv-sample.pdf', 'status': 'done', 'chunks_done': 2, 'chunks_total': 2, 'output_path': None, 'error': None, 'created_at': '2026-12-20T12:11:44.371043+00:00', 'updated_at': '2026-12-20T12:11:54.100254+00:00', 'chapters_total': 2}

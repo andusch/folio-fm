@@ -1,3 +1,0 @@
-duration 8.100000
-chapter 0.000000 First Chapter
-chapter 3.975000 Second Chapter
