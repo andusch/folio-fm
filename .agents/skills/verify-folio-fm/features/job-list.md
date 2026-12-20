@@ -25,4 +25,4 @@ Preconditions:
 ## Gotchas
 
 - The list shows raw status strings (`queued`, `extracting`, `cleaning`, `speaking`, `stitching`, `done`, `error`). Match them literally.
-- Progress renders as `done/total` chunks and is `0/0` until the TTS stage fills it.
+- Progress renders as `done/total` chunks, `0/0` until the speaking stage, then climbs to `n/n` as chunks are synthesized.

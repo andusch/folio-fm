@@ -8,6 +8,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - The app listens on `http://127.0.0.1:8765`. Only one instance may run at a time.
 - Drive over plain HTTP with curl. Never drive an instance that was not started by this verification run.
 - Generate a sample PDF with `python3 .agents/skills/verify-folio-fm/helpers/make_sample_pdf.py /tmp/verify-sample.pdf`.
+- Dependencies are installed with `pip3 install -r requirements.txt` (flask, pypdf, kokoro, soundfile) plus espeak-ng from brew, which Kokoro needs for phonemization.
 - The full pipeline needs Ollama answering on `http://localhost:11434` with model `qwen3:8b` pulled. Without it, jobs fail in the cleaning stage with an unreachable error.
 
 ## Driving conventions
@@ -34,4 +35,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Upload a PDF](./upload-pdf.md) covers successful upload, rejection of a missing file, and the on-disk and database side effects.
 - [Job list](./job-list.md) covers the list of jobs on the home page with status and progress.
 - [Job detail](./job-detail.md) covers the per-job page, polling to done or error, and the error text.
-- [Audiobook pipeline](./audiobook-pipeline.md) covers the end-to-end journey from upload to extracted and cleaned chapters.
+- [Audiobook pipeline](./audiobook-pipeline.md) covers the end-to-end journey from upload through extraction, cleaning, and TTS.
+- [TTS cache](./tts-cache.md) covers hash-keyed audio caching, cross-job reuse, and resume after a crash mid TTS.

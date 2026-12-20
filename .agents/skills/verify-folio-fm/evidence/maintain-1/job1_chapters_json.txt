@@ -1,0 +1,14 @@
+[
+  {
+    "n": 1,
+    "title": "First Chapter",
+    "start_page": 1,
+    "end_page": 1
+  },
+  {
+    "n": 2,
+    "title": "Second Chapter",
+    "start_page": 2,
+    "end_page": 2
+  }
+]

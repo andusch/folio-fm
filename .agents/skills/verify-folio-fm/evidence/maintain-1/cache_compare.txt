@@ -1,0 +1,3 @@
+job1 hashes: 2 job2 hashes: 2 shared: 1
+shared-hash wavs re-synthesized (mtime changed): 1
+total wavs before/after: 6 7
