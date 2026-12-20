@@ -1,5 +1,6 @@
 import html
 import json
+import logging
 import os
 import sys
 
@@ -164,6 +165,10 @@ def download(job_id):
 
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     db.init_db()
     worker.start()
     app.run(host="127.0.0.1", port=8765)
