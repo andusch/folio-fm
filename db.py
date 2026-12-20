@@ -31,6 +31,7 @@ def init_db():
                 status TEXT NOT NULL DEFAULT 'queued',
                 chunks_done INTEGER NOT NULL DEFAULT 0,
                 chunks_total INTEGER NOT NULL DEFAULT 0,
+                chapters_total INTEGER NOT NULL DEFAULT 0,
                 output_path TEXT,
                 error TEXT,
                 created_at TEXT NOT NULL,
@@ -50,6 +51,11 @@ def init_db():
             )
             """
         )
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(jobs)")]
+        if "chapters_total" not in cols:
+            conn.execute(
+                "ALTER TABLE jobs ADD COLUMN chapters_total INTEGER NOT NULL DEFAULT 0"
+            )
     conn.close()
 
 
@@ -96,6 +102,16 @@ def set_progress(job_id, done, total):
         conn.execute(
             "UPDATE jobs SET chunks_done = ?, chunks_total = ?, updated_at = ? WHERE id = ?",
             (done, total, _now(), job_id),
+        )
+    conn.close()
+
+
+def set_chapters(job_id, n):
+    conn = connect()
+    with conn:
+        conn.execute(
+            "UPDATE jobs SET chapters_total = ?, updated_at = ? WHERE id = ?",
+            (n, _now(), job_id),
         )
     conn.close()
 
