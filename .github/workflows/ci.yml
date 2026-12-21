@@ -39,7 +39,7 @@ jobs:
 
       - name: Install ffmpeg (Windows)
         if: runner.os == 'Windows'
-        run: winget install ffmpeg
+        run: winget install --accept-package-agreements --accept-source-agreements --disable-interactivity ffmpeg
 
       - name: Verify imports
         run: |
