@@ -28,11 +28,15 @@ elif command -v conda >/dev/null 2>&1; then
 else
     for candidate in \
         /opt/homebrew/bin/conda \
+        /usr/local/bin/conda \
         /opt/miniconda3/bin/conda \
         /opt/anaconda3/bin/conda \
         "$HOME/miniconda3/bin/conda" \
         "$HOME/anaconda3/bin/conda" \
-        "$HOME/opt/miniconda3/bin/conda"
+        "$HOME/opt/miniconda3/bin/conda" \
+        "$HOME/miniconda/bin/conda" \
+        /usr/bin/conda \
+        /usr/local/bin/conda
     do
         if [ -x "$candidate" ]; then
             CONDA="$candidate"
@@ -71,14 +75,36 @@ echo "Pre-downloading Kokoro TTS weights (hexgrad/Kokoro-82M) ..."
 "$ENV_PYTHON" -c "from huggingface_hub import snapshot_download; snapshot_download('hexgrad/Kokoro-82M')" \
   || echo "WARNING: weight pre-download failed; Kokoro will fetch them on first use." >&2
 
-# --- optional macOS tooling warning (non-fatal) ------------------------------
-if [ "$(uname -s)" = "Darwin" ]; then
-    for tool in espeak-ng ffmpeg; do
-        if ! command -v "$tool" >/dev/null 2>&1; then
-            echo "WARNING: '$tool' not found on PATH; on macOS run: brew install espeak-ng ffmpeg" >&2
+# --- optional tooling warning (non-fatal) -----------------------------------
+OS="$(uname -s)"
+case "$OS" in
+    Darwin)
+        for tool in espeak-ng ffmpeg; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                echo "WARNING: '$tool' not found on PATH; on macOS run: brew install espeak-ng ffmpeg" >&2
+            fi
+        done
+        ;;
+    Linux)
+        # Detect package manager for distro-appropriate install hints.
+        if command -v apt-get >/dev/null 2>&1; then
+            PKG_HINT="sudo apt install espeak-ng ffmpeg"
+        elif command -v dnf >/dev/null 2>&1; then
+            PKG_HINT="sudo dnf install espeak-ng ffmpeg"
+        elif command -v pacman >/dev/null 2>&1; then
+            PKG_HINT="sudo pacman -S espeak-ng ffmpeg"
+        elif command -v zypper >/dev/null 2>&1; then
+            PKG_HINT="sudo zypper install espeak-ng ffmpeg"
+        else
+            PKG_HINT="install espeak-ng and ffmpeg via your distro's package manager"
         fi
-    done
-fi
+        for tool in espeak-ng ffmpeg; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                echo "WARNING: '$tool' not found on PATH; on Linux run: $PKG_HINT" >&2
+            fi
+        done
+        ;;
+esac
 
 echo
 echo "Setup complete. Start Folio FM with:"

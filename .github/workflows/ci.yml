@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flask pypdf fonttools soundfile numpy
+
+      - name: Install ffmpeg (ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y ffmpeg
+
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: winget install ffmpeg
+
+      - name: Verify imports
+        run: |
+          python -c "import db, extract, clean, stitch, tts, pipeline, worker, app; print('all imports OK')"
+
+      - name: Test db module
+        run: |
+          python -c "
+          import db, os, tempfile
+          # Use a temp dir so we don't pollute the repo
+          db.DATA_DIR = tempfile.mkdtemp()
+          db.DB_PATH = os.path.join(db.DATA_DIR, 'jobs.db')
+          db.init_db()
+          job_id = db.create_job('test.pdf')
+          assert job_id, 'create_job returned empty'
+          job = db.get_job(job_id)
+          assert job is not None, 'get_job returned None'
+          assert job['filename'] == 'test.pdf', 'filename mismatch'
+          assert job['status'] == 'queued', 'status mismatch'
+          db.set_status(job_id, 'done')
+          job = db.get_job(job_id)
+          assert job['status'] == 'done', 'set_status failed'
+          print('db module OK')
+          "
+
+      - name: Test extract module (chapter splitting logic)
+        run: |
+          python -c "
+          import extract
+          # Test heading detection
+          assert extract._is_heading('Chapter 1'), 'should detect Chapter prefix'
+          assert extract._is_heading('PART TWO'), 'should detect all-caps heading'
+          assert not extract._is_heading('This is a normal sentence.'), 'should reject sentence with period'
+          assert not extract._is_heading(''), 'should reject empty string'
+          # Test chapter span computation
+          spans = [('Ch1', 1), ('Ch2', 5), ('Ch3', 10)]
+          chapters = extract.chapters_from_spans(spans, 15)
+          assert len(chapters) == 3, 'expected 3 chapters'
+          assert chapters[0]['start_page'] == 1 and chapters[0]['end_page'] == 4, 'chapter 1 span wrong'
+          assert chapters[1]['start_page'] == 5 and chapters[1]['end_page'] == 9, 'chapter 2 span wrong'
+          assert chapters[2]['start_page'] == 10 and chapters[2]['end_page'] == 15, 'chapter 3 span wrong'
+          # Test heading_chapters with no headings
+          result = extract.heading_chapters(['just some text', 'more text'])
+          assert len(result) == 1 and result[0]['title'] == 'Full text', 'fallback chapter wrong'
+          print('extract module OK')
+          "
+
+      - name: Test tts module (chunk splitting)
+        run: |
+          python -c "
+          import tts
+          # Test sentence splitting
+          chunks = tts.split_chunks('Hello world. How are you? Fine thanks!')
+          assert len(chunks) == 1, 'short text should be one chunk'
+          # Test long text splitting
+          long_text = 'Word ' * 200  # 1000 chars
+          chunks = tts.split_chunks(long_text, max_len=100)
+          assert len(chunks) > 1, 'long text should split into multiple chunks'
+          for c in chunks:
+              assert len(c) <= 100, 'chunk exceeds max_len'
+          # Test hash consistency
+          h1 = tts._hash('hello')
+          h2 = tts._hash('hello')
+          assert h1 == h2, 'hash not deterministic'
+          assert h1 != tts._hash('world'), 'different texts should have different hashes'
+          print('tts module OK')
+          "
+
+      - name: Test stitch module (path escaping)
+        run: |
+          python -c "
+          import stitch, os
+          # Test ffmpeg discovery returns something
+          ff = stitch._ffmpeg()
+          assert ff, 'ffmpeg discovery returned empty'
+          # Test escape function
+          assert stitch._escape('hello') == 'hello', 'plain text changed'
+          assert stitch._escape('a=b') == 'a\\\\=b', 'equals not escaped'
+          assert stitch._escape('a;b') == 'a\\\\;b', 'semicolon not escaped'
+          assert stitch._escape('a#b') == 'a\\\\#b', 'hash not escaped'
+          print('stitch module OK')
+          "
+
+      - name: Test clean module (model allowlist)
+        run: |
+          python -c "
+          import clean, os
+          # Default model should be in allowlist
+          os.environ.pop('OLLAMA_MODEL', None)
+          assert clean._model() == 'qwen3:8b', 'default model wrong'
+          # Allowed model should work
+          os.environ['OLLAMA_MODEL'] = 'qwen3:8b'
+          assert clean._model() == 'qwen3:8b', 'allowed model rejected'
+          # Disallowed model should raise
+          os.environ['OLLAMA_MODEL'] = 'evil/model'
+          try:
+              clean._model()
+              raise AssertionError('disallowed model was accepted')
+          except RuntimeError as e:
+              assert 'allowlist' in str(e).lower(), 'error message should mention allowlist'
+          print('clean module OK')
+          "

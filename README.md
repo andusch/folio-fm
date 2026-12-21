@@ -6,16 +6,81 @@ Folio FM is a minimal local web app that turns a PDF into an audiobook (m4b): yo
 
 Use Folio FM only with files you have the legal right to convert and listen to, for example books you own, public-domain works, or texts whose authors allow this use. You are responsible for every file you upload. The app runs locally on your machine; your files go to your local Ollama and Kokoro TTS processes and nowhere else.
 
+## Platform support
+
+| Platform | Setup script | Status |
+|---|---|---|
+| macOS (Apple Silicon) | `./setup.sh` | Tested, primary platform |
+| macOS (Intel) | `./setup.sh` | Supported (Homebrew at `/usr/local`) |
+| Linux (Ubuntu/Debian) | `./setup.sh` | Supported (apt) |
+| Linux (Fedora/RHEL) | `./setup.sh` | Supported (dnf) |
+| Linux (Arch) | `./setup.sh` | Supported (pacman) |
+| Windows 10/11 | `setup.ps1` | Supported (PowerShell) |
+
+CI runs on `ubuntu-latest`, `macos-latest`, and `windows-latest` with Python 3.12.
+
 ## Requirements
 
-- conda (Miniconda or Anaconda), on `PATH` or in a standard install location. `setup.sh` finds it in the usual places
-- Python **3.9 to 3.12** with the packages from `requirements.txt`. Python 3.13+ cannot install them: `kokoro==0.7.8` requires `misaki>=0.7.8`, and every `misaki>=0.7.5` declares `Requires-Python <3.13` (kokoro also pins `numpy==1.26.4`, which has no 3.13+ wheels). So if your default `python3` is conda base 3.14, `pip3 install -r requirements.txt` fails with `No matching distribution found for misaki>=0.7.8`. Use `./setup.sh` below, which creates a dedicated conda env on Python 3.12.
+- conda (Miniconda or Anaconda), on `PATH` or in a standard install location. `setup.sh` / `setup.ps1` find it in the usual places
+- Python **3.9 to 3.12** with the packages from `requirements.txt`. Python 3.13+ cannot install them: `kokoro==0.7.8` requires `misaki>=0.7.8`, and every `misaki>=0.7.5` declares `Requires-Python <3.13` (kokoro also pins `numpy==1.26.4`, which has no 3.13+ wheels). So if your default `python3` is conda base 3.14, `pip3 install -r requirements.txt` fails with `No matching distribution found for misaki>=0.7.8`. Use the setup script below, which creates a dedicated conda env on Python 3.12.
 - `torch==2.8.0` is pinned in `requirements.txt` because kokoro 0.7.8 loads its model with `torch.jit.script`, which newer torch releases removed
 - `fonttools` is in `requirements.txt` because pypdf imports it at runtime to decode CFF embedded font encodings. Without it, many real-world PDFs extract as garbled or empty text
-- On macOS: `brew install espeak-ng ffmpeg` (Kokoro needs espeak-ng for phonemization, stitching needs ffmpeg)
+- **espeak-ng** and **ffmpeg** (Kokoro needs espeak-ng for phonemization, stitching needs ffmpeg) — install per-OS below
 - Ollama running locally with the model pulled: `ollama pull qwen3:8b`
 
+### Installing espeak-ng and ffmpeg
+
+**macOS** (Homebrew):
+```
+brew install espeak-ng ffmpeg
+```
+- Apple Silicon: Homebrew installs to `/opt/homebrew/bin/`
+- Intel: Homebrew installs to `/usr/local/bin/`
+
+**Linux** (Debian/Ubuntu):
+```
+sudo apt install espeak-ng ffmpeg
+```
+
+**Linux** (Fedora/RHEL):
+```
+sudo dnf install espeak-ng ffmpeg
+```
+
+**Linux** (Arch):
+```
+sudo pacman -S espeak-ng ffmpeg
+```
+
+**Windows** (winget):
+```
+winget install espeak-ng ffmpeg
+```
+
+**Windows** (Chocolatey):
+```
+choco install espeak-ng ffmpeg
+```
+
+**Windows** (manual): Download ffmpeg from https://ffmpeg.org/download.html and espeak-ng from https://github.com/espeak-ng/espeak-ng/releases, then add both to your `PATH`. Kokoro needs the espeak-ng library discoverable — ensure `espeak-ng.dll` (or the `lib` directory) is on `PATH` or set `PHONEMIZER_ESPEAK_LIBRARY` to the full path of the DLL.
+
+### Installing Ollama
+
+**macOS / Linux**:
+```
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+**Windows**: Download from https://ollama.com/download/windows
+
+Then pull the model on any OS:
+```
+ollama pull qwen3:8b
+```
+
 ## Run
+
+### macOS / Linux
 
 One-time setup: it creates the `folio-fm` conda env (Python 3.12) and installs `requirements.txt` into it with that env's pip. Safe to re-run:
 
@@ -29,6 +94,23 @@ Then start the app:
 conda activate folio-fm
 python3 app.py
 ```
+
+### Windows
+
+One-time setup (PowerShell):
+
+```
+powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+Then start the app:
+
+```
+conda activate folio-fm
+python app.py
+```
+
+### All platforms
 
 Then open http://127.0.0.1:8765, upload a PDF, and watch the job page. The page polls `/jobs/<id>/status.json` every 2 seconds while the job runs and reloads itself when the job finishes, showing a Download m4b link.
 
@@ -47,7 +129,7 @@ Machine-readable status is available at `GET /jobs/<id>/status.json` (id, filena
 
 ## Security notes
 
-The app binds to `127.0.0.1:8765` and answers only to its own host names, so DNS rebinding gets a 403. State-changing routes reject cross-site requests via `Sec-Fetch-Site` and `Origin` checks. Uploads are capped at 50 MB and must start with the `%PDF-` magic. Responses carry `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive CSP. Runtime data under `data/` is created with owner-only permissions (0700/0600). Set the `FOLIO_TOKEN` environment variable to require a shared secret on every request; the pages then send it automatically, and other callers must pass it as an `X-Folio-Token` header or a `token` form field. All dependencies in `requirements.txt` are pinned.
+The app binds to `127.0.0.1:8765` and answers only to its own host names, so DNS rebinding gets a 403. State-changing routes reject cross-site requests via `Sec-Fetch-Site` and `Origin` checks. Uploads are capped at 50 MB and must start with the `%PDF-` magic. Responses carry `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive CSP. Runtime data under `data/` is created with owner-only permissions (0700/0600) on macOS and Linux. **On Windows, `chmod 0o600` is not enforced** — Windows uses ACLs instead of POSIX mode bits, and `os.chmod` only toggles the read-only flag. Access control on Windows relies on the user's profile directory permissions. Set the `FOLIO_TOKEN` environment variable to require a shared secret on every request; the pages then send it automatically, and other callers must pass it as an `X-Folio-Token` header or a `token` form field. All dependencies in `requirements.txt` are pinned.
 
 ## Where data lives
 
