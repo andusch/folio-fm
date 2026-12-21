@@ -5,7 +5,6 @@ import re
 
 import numpy as np
 import soundfile as sf
-from kokoro import KPipeline
 
 import db
 
@@ -67,6 +66,11 @@ def _synthesize(pipeline, text, audio_path):
 
 
 def run(job_id):
+    # Import kokoro lazily so that importing this module (e.g. in CI or for
+    # split_chunks/_hash tests) does not require the heavy kokoro/torch
+    # dependency chain to be installed.
+    from kokoro import KPipeline
+
     job_dir = os.path.join(db.DATA_DIR, "jobs", job_id)
     manifest_path = os.path.join(job_dir, "chunks.json")
     if os.path.exists(manifest_path):

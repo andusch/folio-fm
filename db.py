@@ -59,6 +59,10 @@ def init_db():
                 "ALTER TABLE jobs ADD COLUMN chapters_total INTEGER NOT NULL DEFAULT 0"
             )
     conn.close()
+    # Restrict DB file to owner-only on POSIX. On Windows, os.chmod only
+    # toggles the read-only flag and cannot set ACLs, so 0o600 is a no-op
+    # there; the data directory relies on the user's profile permissions
+    # instead. The try/except keeps this portable across platforms.
     try:
         os.chmod(DB_PATH, 0o600)
     except OSError:
