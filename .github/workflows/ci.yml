@@ -99,15 +99,17 @@ jobs:
       - name: Test stitch module (path escaping)
         run: |
           python -c "
-          import stitch, os
+          import stitch
+          BS = chr(92)  # backslash, avoids shell escaping issues
           # Test ffmpeg discovery returns something
           ff = stitch._ffmpeg()
           assert ff, 'ffmpeg discovery returned empty'
           # Test escape function
           assert stitch._escape('hello') == 'hello', 'plain text changed'
-          assert stitch._escape('a=b') == 'a\\\\=b', 'equals not escaped'
-          assert stitch._escape('a;b') == 'a\\\\;b', 'semicolon not escaped'
-          assert stitch._escape('a#b') == 'a\\\\#b', 'hash not escaped'
+          assert stitch._escape('a=b') == 'a' + BS + '=b', 'equals not escaped'
+          assert stitch._escape('a;b') == 'a' + BS + ';b', 'semicolon not escaped'
+          assert stitch._escape('a#b') == 'a' + BS + '#b', 'hash not escaped'
+          assert stitch._escape('a' + BS + 'b') == 'a' + BS + BS + 'b', 'backslash not escaped'
           print('stitch module OK')
           "
 
